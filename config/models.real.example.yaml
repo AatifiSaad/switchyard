@@ -1,0 +1,58 @@
+# Real providers. Copy to config/models.real.yaml, set the API keys in .env, then:
+#   SY_MODELS_CONFIG=config/models.real.yaml
+#
+# A provider whose api_key_env is unset is disabled at startup and skipped in every chain,
+# so you can run with only one key.
+#
+# Model names and prices change often. Check each provider's model list and pricing page
+# and update the values below. The prices here are placeholders.
+
+providers:
+  anthropic:
+    type: anthropic
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+  openai:
+    type: openai_compat
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  ollama:                      # local models, free: `ollama pull llama3.2 && ollama pull nomic-embed-text`
+    type: openai_compat
+    base_url: ${OLLAMA_URL:-http://localhost:11434/v1}
+
+models:
+  chat-default:
+    kind: chat
+    targets:                   # failover chain: hosted primary -> hosted backup -> local
+      - provider: anthropic
+        model: claude-haiku-5-5
+      - provider: openai
+        model: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
+      - provider: ollama
+        model: llama3.2
+
+  chat-smart:
+    kind: chat
+    targets:
+      - provider: anthropic
+        model: claude-sonnet-5-5
+      - provider: openai
+        model: ${OPENAI_SMART_MODEL:-gpt-4o}
+
+  # Embeddings can only fail over between providers serving the SAME model (same vector space).
+  # text-embedding-3-small accepts `dimensions`, so it can match the default SY_EMBED_DIM=256.
+  # For Ollama's nomic-embed-text use a separate route and SY_EMBED_DIM=768 on a fresh database.
+  embed-default:
+    kind: embedding
+    targets:
+      - provider: openai
+        model: text-embedding-3-small
+        dimensions: 256
+
+pricing:                       # USD per 1M tokens: PLACEHOLDERS, check current pricing pages
+  claude-haiku-5-5: {input: 1.00, output: 5.00}
+  claude-sonnet-5-5: {input: 3.00, output: 15.00}
+  gpt-4o-mini: {input: 0.15, output: 0.60}
+  gpt-4o: {input: 2.50, output: 10.00}
+  text-embedding-3-small: {input: 0.02, output: 0}
+  llama3.2: {input: 0, output: 0}

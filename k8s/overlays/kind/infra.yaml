@@ -1,0 +1,110 @@
+# Dev-only dependencies inside the cluster (no persistence, single replicas).
+# On AWS these are managed services instead: RDS, ElastiCache, MSK (see terraform/aws).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: postgres}
+spec:
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:pg16
+          env:
+            - {name: POSTGRES_USER, value: switchyard}
+            - {name: POSTGRES_PASSWORD, value: switchyard}
+            - {name: POSTGRES_DB, value: switchyard}
+          ports: [{containerPort: 5432}]
+          readinessProbe: {exec: {command: ["pg_isready", "-U", "switchyard"]}, periodSeconds: 3}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec: {selector: {app: postgres}, ports: [{port: 5432}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis}
+spec:
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis}}
+    spec:
+      containers:
+        - {name: redis, image: "redis:7-alpine", ports: [{containerPort: 6379}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis}
+spec: {selector: {app: redis}, ports: [{port: 6379}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redpanda}
+spec:
+  selector: {matchLabels: {app: redpanda}}
+  template:
+    metadata: {labels: {app: redpanda}}
+    spec:
+      containers:
+        - name: redpanda
+          image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+          args: ["redpanda", "start", "--mode", "dev-container", "--smp", "1",
+                 "--kafka-addr", "0.0.0.0:9092", "--advertise-kafka-addr", "redpanda:9092"]
+          ports: [{containerPort: 9092}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redpanda}
+spec: {selector: {app: redpanda}, ports: [{port: 9092}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: fake-a}
+spec:
+  selector: {matchLabels: {app: fake-a}}
+  template:
+    metadata: {labels: {app: fake-a}}
+    spec:
+      containers:
+        - {name: fake, image: switchyard, args: ["fake-provider", "--name", "fake-a", "--port", "9001"],
+           ports: [{containerPort: 9001}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: fake-a}
+spec: {selector: {app: fake-a}, ports: [{port: 9001}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: fake-b}
+spec:
+  selector: {matchLabels: {app: fake-b}}
+  template:
+    metadata: {labels: {app: fake-b}}
+    spec:
+      containers:
+        - {name: fake, image: switchyard, args: ["fake-provider", "--name", "fake-b", "--port", "9002"],
+           ports: [{containerPort: 9002}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: fake-b}
+spec: {selector: {app: fake-b}, ports: [{port: 9002}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: receiver}
+spec:
+  selector: {matchLabels: {app: receiver}}
+  template:
+    metadata: {labels: {app: receiver}}
+    spec:
+      containers:
+        - {name: receiver, image: switchyard, args: ["receiver", "--port", "9100"], ports: [{containerPort: 9100}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: receiver}
+spec: {selector: {app: receiver}, ports: [{port: 9100}]}

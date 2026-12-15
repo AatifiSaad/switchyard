@@ -1,0 +1,20 @@
+# Runs migrations and creates Kafka topics. Re-run on each release (e.g. as an Argo CD PreSync hook).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: switchyard-init
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: init
+          image: switchyard
+          args: ["init", "--no-seed"]
+          envFrom:
+            - configMapRef: {name: switchyard-config}
+            - secretRef: {name: switchyard-secrets}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

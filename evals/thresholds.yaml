@@ -1,0 +1,13 @@
+# Quality gate for CI. The eval run fails (exit 1) if any metric crosses its threshold.
+# Thresholds sit a little below the current baseline: they catch regressions, not noise.
+# Re-baseline deliberately (and review the report) when you change models or prompts.
+min:
+  retrieval_recall_at_k: 0.90
+  mrr: 0.80
+  answer_accuracy: 0.80
+  citation_coverage: 0.90
+  citation_precision: 0.90
+  abstention_accuracy: 0.75
+  faithfulness: 0.90
+max:
+  false_abstention_rate: 0.10

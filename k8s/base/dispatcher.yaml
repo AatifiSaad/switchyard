@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dispatcher
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: dispatcher}}
+  template:
+    metadata:
+      labels: {app: dispatcher}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9100"}
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: dispatcher
+          image: switchyard
+          args: ["dispatcher"]
+          ports: [{name: metrics, containerPort: 9100}]
+          envFrom:
+            - configMapRef: {name: switchyard-config}
+            - secretRef: {name: switchyard-secrets}
+          livenessProbe: {tcpSocket: {port: metrics}, periodSeconds: 10}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

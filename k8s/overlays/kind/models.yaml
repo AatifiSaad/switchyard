@@ -1,0 +1,45 @@
+# Model routing for local development and CI: two fake providers, no API keys, no cost.
+# For real providers copy config/models.real.example.yaml and point SY_MODELS_CONFIG at it.
+#
+# A model (route) is what clients ask for. Its targets are tried in order: that list is the
+# failover chain. Each target is guarded by its own circuit breaker.
+
+providers:
+  fake-a:
+    type: openai_compat
+    base_url: ${SY_FAKE_A_URL:-http://localhost:9001/v1}
+  fake-b:
+    type: openai_compat
+    base_url: ${SY_FAKE_B_URL:-http://localhost:9002/v1}
+
+models:
+  chat-default:
+    kind: chat
+    targets:
+      - provider: fake-a
+        model: fake-large
+      - provider: fake-b
+        model: fake-small
+
+  chat-fast:
+    kind: chat
+    targets:
+      - provider: fake-b
+        model: fake-small
+
+  embed-default:
+    kind: embedding
+    # Same model on both providers = same vector space, so failing over is safe.
+    targets:
+      - provider: fake-a
+        model: fake-embed
+        dimensions: 256
+      - provider: fake-b
+        model: fake-embed
+        dimensions: 256
+
+# USD per 1M tokens. Made-up numbers so cost dashboards have something to show.
+pricing:
+  fake-large: {input: 3.00, output: 15.00}
+  fake-small: {input: 0.25, output: 1.25}
+  fake-embed: {input: 0.02, output: 0}

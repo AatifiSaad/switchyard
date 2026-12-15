@@ -1,0 +1,36 @@
+{"id": "q01", "question": "How much does the Plus plan cost?", "answerable": true, "expected_docs": ["plans-and-pricing.md"], "answer_keywords": ["$8"]}
+{"id": "q02", "question": "What does the Business plan cost per user per month?", "answerable": true, "expected_docs": ["plans-and-pricing.md"], "answer_keywords": ["$15"]}
+{"id": "q03", "question": "How much storage does the Free plan include?", "answerable": true, "expected_docs": ["plans-and-pricing.md"], "answer_keywords": ["1 GB"]}
+{"id": "q04", "question": "Is there a discount for paying annually?", "answerable": true, "expected_docs": ["plans-and-pricing.md"], "answer_keywords": ["20%"]}
+{"id": "q05", "question": "Can students and teachers get the Plus plan for free?", "answerable": true, "expected_docs": ["plans-and-pricing.md"], "answer_keywords": ["school email"]}
+{"id": "q06", "question": "How long do deleted notes stay in the trash?", "answerable": true, "expected_docs": ["data-retention.md"], "answer_keywords": ["30 days"]}
+{"id": "q07", "question": "How long is version history kept on the Plus plan?", "answerable": true, "expected_docs": ["data-retention.md"], "answer_keywords": ["90 days"]}
+{"id": "q08", "question": "When I delete my account, how quickly is my data erased?", "answerable": true, "expected_docs": ["data-retention.md"], "answer_keywords": ["14 days"]}
+{"id": "q09", "question": "How long are encrypted backups kept?", "answerable": true, "expected_docs": ["data-retention.md"], "answer_keywords": ["35 days"]}
+{"id": "q10", "question": "What encryption protects notes at rest?", "answerable": true, "expected_docs": ["security.md"], "answer_keywords": ["AES-256"]}
+{"id": "q11", "question": "Where is customer data stored for EU workspaces?", "answerable": true, "expected_docs": ["security.md"], "answer_keywords": ["Frankfurt"]}
+{"id": "q12", "question": "Can I move a workspace to another data region?", "answerable": true, "expected_docs": ["security.md"], "answer_keywords": ["contacting support"]}
+{"id": "q13", "question": "Does Nimbus Notes have a SOC 2 report?", "answerable": true, "expected_docs": ["security.md"], "answer_keywords": ["SOC 2 Type II"]}
+{"id": "q14", "question": "Which plan includes SAML single sign-on?", "answerable": true, "expected_docs": ["sso-setup.md", "plans-and-pricing.md"], "answer_keywords": ["Business"]}
+{"id": "q15", "question": "Which identity providers are supported for single sign-on?", "answerable": true, "expected_docs": ["sso-setup.md"], "answer_keywords": ["Okta"]}
+{"id": "q16", "question": "What does SCIM provisioning do?", "answerable": true, "expected_docs": ["sso-setup.md"], "answer_keywords": ["creates and deactivates users"]}
+{"id": "q17", "question": "How many recovery codes do workspace owners keep when SSO is enforced?", "answerable": true, "expected_docs": ["sso-setup.md"], "answer_keywords": ["ten recovery codes"]}
+{"id": "q18", "question": "How many requests per minute does the REST API allow?", "answerable": true, "expected_docs": ["api-limits.md"], "answer_keywords": ["300 requests per minute"]}
+{"id": "q19", "question": "What happens when requests go over the API limit?", "answerable": true, "expected_docs": ["api-limits.md"], "answer_keywords": ["429"]}
+{"id": "q20", "question": "Where do I create API keys?", "answerable": true, "expected_docs": ["api-limits.md"], "answer_keywords": ["Developer"]}
+{"id": "q21", "question": "For how long are failed webhook deliveries retried?", "answerable": true, "expected_docs": ["api-limits.md"], "answer_keywords": ["24 hours"]}
+{"id": "q22", "question": "How many notes does offline mode keep available?", "answerable": true, "expected_docs": ["mobile-offline.md"], "answer_keywords": ["500"]}
+{"id": "q23", "question": "What happens if the same note is edited on two devices while offline?", "answerable": true, "expected_docs": ["mobile-offline.md"], "answer_keywords": ["conflict copy"]}
+{"id": "q24", "question": "Which app version does offline mode require?", "answerable": true, "expected_docs": ["mobile-offline.md"], "answer_keywords": ["6.2"]}
+{"id": "q25", "question": "Which file formats can I export a workspace as?", "answerable": true, "expected_docs": ["export-import.md"], "answer_keywords": ["Markdown, PDF or HTML"]}
+{"id": "q26", "question": "Can Nimbus Notes import notes from Evernote?", "answerable": true, "expected_docs": ["export-import.md"], "answer_keywords": ["ENEX"]}
+{"id": "q27", "question": "What is the maximum attachment size per file on Business?", "answerable": true, "expected_docs": ["export-import.md"], "answer_keywords": ["250 MB"]}
+{"id": "q28", "question": "When do download links for exports expire?", "answerable": true, "expected_docs": ["export-import.md"], "answer_keywords": ["7 days"]}
+{"id": "q29", "question": "Can annual plans be refunded?", "answerable": true, "expected_docs": ["billing.md"], "answer_keywords": ["14 days"]}
+{"id": "q30", "question": "Where can invoices be downloaded?", "answerable": true, "expected_docs": ["billing.md"], "answer_keywords": ["Billing"]}
+{"id": "q31", "question": "Can Business customers pay by bank transfer?", "answerable": true, "expected_docs": ["billing.md"], "answer_keywords": ["bank transfer"]}
+{"id": "q32", "question": "What happens to the price when I upgrade in the middle of a billing cycle?", "answerable": true, "expected_docs": ["billing.md"], "answer_keywords": ["prorated"]}
+{"id": "u01", "question": "Is there a dark theme for the editor?", "answerable": false, "expected_docs": [], "answer_keywords": []}
+{"id": "u02", "question": "Who founded the company?", "answerable": false, "expected_docs": [], "answer_keywords": []}
+{"id": "u03", "question": "What is the weather in Paris tomorrow?", "answerable": false, "expected_docs": [], "answer_keywords": []}
+{"id": "u04", "question": "Does the desktop client support handwriting with a stylus?", "answerable": false, "expected_docs": [], "answer_keywords": []}

@@ -1,0 +1,89 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q tests/unit
+        env:
+          SY_TEST_REDIS_URL: redis://localhost:6379/15
+
+  infra-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render Kubernetes overlays
+        run: |
+          cp k8s/overlays/aws/secrets.env.example k8s/overlays/aws/secrets.env
+          kubectl kustomize k8s/overlays/kind > /dev/null
+          kubectl kustomize k8s/overlays/aws > /dev/null
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform fmt + validate
+        working-directory: terraform/aws
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Compose file
+        run: docker compose config -q
+
+  e2e:
+    # Full stack on Kafka (Redpanda): integration tests, the eval quality gate, a short chaos run.
+    needs: lint-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[dev]"
+      - name: Start the stack
+        run: |
+          docker compose up -d --build
+          for url in http://localhost:8000/readyz http://localhost:8080/readyz http://localhost:9001/healthz http://localhost:9100/healthz; do
+            for i in $(seq 1 90); do curl -sf "$url" > /dev/null && break; sleep 2; done
+            curl -sf "$url" > /dev/null || { echo "$url never became ready"; exit 1; }
+          done
+          sleep 5   # let workers join their consumer groups
+      - name: Smoke checks
+        run: docker compose run --rm smoke
+      - name: Integration tests
+        run: pytest -m integration tests/integration -v
+        env:
+          SY_IT_RECEIVER_INTERNAL: http://receiver:9100
+      - name: RAG eval quality gate
+        run: python evals/run_evals.py
+      - name: Semantic cache threshold sweep
+        run: python evals/cache_sweep.py
+      - name: Chaos test (kill workers, relay, dispatcher; provider outage)
+        run: python chaos/run_chaos.py --mode compose --jobs 10 --items 20 --receiver-internal http://receiver:9100
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: evals/reports/
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

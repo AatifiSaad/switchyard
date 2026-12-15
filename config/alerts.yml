@@ -1,0 +1,55 @@
+# Prometheus alerting rules: SLO burn and the failure modes this system is designed around.
+groups:
+  - name: switchyard-slo
+    rules:
+      # SLO: 99.5% of gateway requests succeed (non-5xx) over 30 days.
+      # Multi-window burn rate (Google SRE workbook): page when we'd exhaust a month's error
+      # budget in ~2 days (14.4x) on both a 1h and a 5m window.
+      - alert: GatewayErrorBudgetBurn
+        expr: |
+          (
+            sum(rate(sy_gateway_requests_total{status=~"5.."}[1h])) / sum(rate(sy_gateway_requests_total[1h]))
+          ) > (14.4 * 0.005)
+          and
+          (
+            sum(rate(sy_gateway_requests_total{status=~"5.."}[5m])) / sum(rate(sy_gateway_requests_total[5m]))
+          ) > (14.4 * 0.005)
+        labels: {severity: page}
+        annotations:
+          summary: Gateway is burning its error budget 14x faster than sustainable
+
+      - alert: GatewayLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(sy_gateway_request_seconds_bucket{cache="miss"}[5m]))) > 10
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: p95 latency of uncached gateway requests above 10s
+
+  - name: switchyard-pipeline
+    rules:
+      - alert: ProviderCircuitOpen
+        expr: max by (target) (sy_gateway_circuit_state) == 2
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Circuit open for {{ $labels.target }} for 5 minutes (traffic is failing over)"
+
+      - alert: OutboxStuck
+        expr: max(sy_outbox_oldest_age_seconds) > 60
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: Outbox rows are not being published (relay down or broker unreachable)
+
+      - alert: DeadLettersGrowing
+        expr: sum(increase(sy_worker_items_total{outcome="failed"}[15m])) > 50
+        labels: {severity: ticket}
+        annotations:
+          summary: More than 50 job items dead-lettered in 15 minutes
+
+      - alert: WebhookBacklog
+        expr: max(sy_webhook_due_backlog) > 1000
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: Webhook deliveries are piling up

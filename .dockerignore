@@ -1,0 +1,15 @@
+.git
+.github
+.run
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+evals/reports
+terraform
+k8s
+docs
+tests
+*.egg-info
+.env

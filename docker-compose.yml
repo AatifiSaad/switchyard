@@ -1,0 +1,187 @@
+# Full local stack: `docker compose up -d --build`, check it with `docker compose run --rm smoke`,
+# then see README "Try it".
+#
+#   gateway :8000   api :8080   grafana :3000   prometheus :9090   jaeger :16686
+#   fake providers :9001 :9002 (fault injection)   webhook receiver :9100   kafka :19092
+#
+# Uses two fake LLM providers by default (no keys, no cost). For real models put API keys in .env
+# and set SY_MODELS_CONFIG=config/models.real.yaml (see config/models.real.example.yaml).
+name: switchyard
+
+x-app: &app
+  image: switchyard:dev
+  build: .
+  restart: unless-stopped
+  environment: &app-env
+    SY_DATABASE_URL: postgresql://switchyard:switchyard@postgres:5432/switchyard
+    SY_REDIS_URL: redis://redis:6379/0
+    SY_BUS: ${SY_BUS:-kafka}
+    SY_KAFKA_BOOTSTRAP: redpanda:9092
+    SY_GATEWAY_URL: http://gateway:8000
+    SY_INTERNAL_TOKEN: ${SY_INTERNAL_TOKEN:-dev-internal-token-change-me}
+    SY_MODELS_CONFIG: ${SY_MODELS_CONFIG:-config/models.yaml}
+    SY_FAKE_A_URL: http://fake-a:9001/v1
+    SY_FAKE_B_URL: http://fake-b:9002/v1
+    SY_OTEL_ENDPOINT: http://jaeger:4318
+    SY_LOG_LEVEL: ${SY_LOG_LEVEL:-INFO}
+    # the demo receiver lives on the private compose network
+    SY_WEBHOOK_BLOCK_PRIVATE_TARGETS: "false"
+    SY_WEBHOOK_BACKOFF_BASE_S: "0.5"
+    SY_WEBHOOK_BACKOFF_MAX_S: "5"
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+x-http-health: &http-health
+  interval: 5s
+  timeout: 3s
+  retries: 20
+
+services:
+  # --- infrastructure ---------------------------------------------------------------------------
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: switchyard
+      POSTGRES_PASSWORD: switchyard
+      POSTGRES_DB: switchyard
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U switchyard"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redpanda:  # Kafka-compatible broker, one process, starts in seconds
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+      - --rpc-addr redpanda:33145
+      - --advertise-rpc-addr redpanda:33145
+      - --mode dev-container
+      - --smp 1
+      - --default-log-level=warn
+    ports: ["19092:19092"]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  init:  # migrations + demo tenants + Kafka topics, then exits
+    image: switchyard:dev
+    build: .
+    command: ["init"]
+    environment: *app-env
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      redpanda: {condition: service_healthy}
+
+  # --- test doubles ---------------------------------------------------------------------------------
+  fake-a:
+    <<: *app
+    command: ["fake-provider", "--name", "fake-a", "--port", "9001"]
+    ports: ["9001:9001"]
+
+  fake-b:
+    <<: *app
+    command: ["fake-provider", "--name", "fake-b", "--port", "9002"]
+    ports: ["9002:9002"]
+
+  receiver:
+    <<: *app
+    command: ["receiver", "--port", "9100"]
+    ports: ["9100:9100"]
+
+  # --- the platform -----------------------------------------------------------------------------------
+  gateway:
+    <<: *app
+    command: ["gateway", "--port", "8000"]
+    ports: ["8000:8000"]
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+
+  api:
+    <<: *app
+    command: ["api", "--port", "8080"]
+    ports: ["8080:8080"]
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/readyz')"]
+
+  relay:  # two replicas: one wins the advisory lock, the other is a hot standby
+    <<: *app
+    command: ["relay"]
+    deploy: {replicas: 2}
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    deploy: {replicas: 2}
+
+  dispatcher:
+    <<: *app
+    command: ["dispatcher"]
+
+  # --- one-off check: `docker compose run --rm smoke` (works the same on Windows, macOS and Linux) ------
+  smoke:
+    image: switchyard:dev
+    build: .
+    profiles: ["tools"]          # not started by `docker compose up`
+    entrypoint: ["python", "scripts/smoke.py"]
+    environment:
+      GATEWAY: http://gateway:8000
+      API: http://api:8080
+      FAKE_A: http://fake-a:9001
+      FAKE_B: http://fake-b:9002
+      RECEIVER: http://receiver:9100
+      RECEIVER_INTERNAL: http://receiver:9100
+      PROMETHEUS: http://prometheus:9090
+      JAEGER: http://jaeger:16686
+
+  # --- observability ---------------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/switchyard.json
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["16686:16686", "4318:4318"]
+
+volumes:
+  pgdata:

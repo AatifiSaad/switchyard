@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: switchyard
+labels:
+  - pairs: {app.kubernetes.io/part-of: switchyard}
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - migrate-job.yaml
+  - gateway.yaml
+  - api.yaml
+  - relay.yaml
+  - worker.yaml
+  - dispatcher.yaml
+# Overlays add: the switchyard-models ConfigMap (which providers to use) and the
+# switchyard-secrets Secret (connection strings, API keys).
+configMapGenerator:
+  - name: switchyard-config
+    envs: [config.env]
+images:
+  - name: switchyard
+    newName: switchyard
+    newTag: dev

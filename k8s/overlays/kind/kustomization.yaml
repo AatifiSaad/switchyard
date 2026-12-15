@@ -1,0 +1,27 @@
+# Local cluster: kind create cluster && kind load docker-image switchyard:dev
+#                kubectl apply -k k8s/overlays/kind
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: switchyard
+resources:
+  - ../../base
+  - infra.yaml
+configMapGenerator:
+  - name: switchyard-config
+    behavior: merge
+    literals:
+      - SY_KAFKA_BOOTSTRAP=redpanda:9092
+      - SY_FAKE_A_URL=http://fake-a:9001/v1
+      - SY_FAKE_B_URL=http://fake-b:9002/v1
+      - SY_WEBHOOK_BLOCK_PRIVATE_TARGETS=false
+  - name: switchyard-models
+    files: [models.yaml]
+secretGenerator:
+  - name: switchyard-secrets
+    envs: [secrets.env]   # dev-only values, safe to commit
+patches:
+  - target: {kind: Job, name: switchyard-init}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value: ["init"]   # also seed the demo tenants

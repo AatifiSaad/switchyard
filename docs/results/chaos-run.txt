@@ -1,0 +1,41 @@
+submitted 30 jobs x 40 items = 1200 items
+
+chaos timeline:
+    4.0s SIGKILL worker-2
+    9.0s SIGKILL worker-2
+    9.0s SIGKILL relay
+   15.5s SIGKILL worker-1
+   15.5s SIGKILL dispatcher
+   22.0s SIGKILL worker-2
+   22.0s primary provider OUTAGE (8s)
+   31.0s primary provider restored
+   35.0s SIGKILL worker-1
+   40.0s SIGKILL worker-2
+   45.1s SIGKILL worker-1
+   50.1s SIGKILL worker-1
+   55.1s SIGKILL worker-2
+   60.1s SIGKILL worker-1
+   65.1s SIGKILL worker-1
+   70.1s SIGKILL worker-2
+   75.1s SIGKILL worker-1
+   80.1s SIGKILL worker-2
+   85.1s SIGKILL worker-1
+   90.1s SIGKILL worker-2
+   95.1s SIGKILL worker-2
+  100.1s SIGKILL worker-1
+  105.1s SIGKILL worker-2
+  110.1s SIGKILL worker-2
+  115.1s SIGKILL worker-1
+  120.1s SIGKILL worker-2
+  125.1s SIGKILL worker-1
+  130.1s SIGKILL worker-1
+  135.2s SIGKILL worker-2
+  140.2s SIGKILL worker-2
+
+results:
+  items processed          1200 in 141.4s (8.5 items/s)
+  items succeeded/failed   1200/0 (failed items are parked in dead_letters, replayable)
+  provider faults injected 500s=210 429s=94 outage_503s=6
+  webhooks                 30/30 jobs notified; 45 attempts for 30 deliveries; receiver dropped 15 on purpose, saw 0 duplicates (de-duplicated)
+
+all invariants hold: nothing lost, nothing double-counted

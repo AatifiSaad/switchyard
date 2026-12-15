@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: worker}}
+  template:
+    metadata:
+      labels: {app: worker}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9100"}
+    spec:
+      # SIGTERM -> stop fetching, finish in-flight items (up to 25s), commit offsets, exit
+      terminationGracePeriodSeconds: 30
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: worker
+          image: switchyard
+          args: ["worker"]
+          ports: [{name: metrics, containerPort: 9100}]
+          envFrom:
+            - configMapRef: {name: switchyard-config}
+            - secretRef: {name: switchyard-secrets}
+          volumeMounts: [{name: models, mountPath: /etc/switchyard}]
+          livenessProbe: {tcpSocket: {port: metrics}, periodSeconds: 10}
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+      volumes: [{name: models, configMap: {name: switchyard-models}}]
+---
+# CPU is a poor signal for I/O-bound workers. With KEDA installed, scale on consumer lag instead:
+#   kind: ScaledObject, triggers: [{type: kafka, metadata: {consumerGroup: sy-workers,
+#   topic: sy.job-items, lagThreshold: "100"}}]
+# Replicas beyond the topic's partition count (12) would sit idle.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: worker
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: worker}
+  minReplicas: 2
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 60}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: worker
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {app: worker}}

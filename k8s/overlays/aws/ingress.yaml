@@ -1,0 +1,21 @@
+# Requires the AWS Load Balancer Controller. Add an ACM certificate and HTTPS listener before
+# exposing this publicly (alb.ingress.kubernetes.io/certificate-arn + listen-ports HTTPS:443).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: switchyard
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - {path: /v1/chat, pathType: Prefix, backend: {service: {name: gateway, port: {number: 8000}}}}
+          - {path: /v1/embeddings, pathType: Prefix, backend: {service: {name: gateway, port: {number: 8000}}}}
+          - {path: /v1/models, pathType: Prefix, backend: {service: {name: gateway, port: {number: 8000}}}}
+          - {path: /v1/usage, pathType: Prefix, backend: {service: {name: gateway, port: {number: 8000}}}}
+          - {path: /v1/status, pathType: Prefix, backend: {service: {name: gateway, port: {number: 8000}}}}
+          - {path: /v1, pathType: Prefix, backend: {service: {name: api, port: {number: 8080}}}}

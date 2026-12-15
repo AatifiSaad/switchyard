@@ -1,0 +1,24 @@
+{"a": "How do I reset my password?", "b": "How can I reset my password?", "should_hit": true}
+{"a": "What does the Plus plan cost?", "b": "What is the cost of the Plus plan?", "should_hit": true}
+{"a": "How long do deleted notes stay in the trash?", "b": "How long are deleted notes kept in the trash?", "should_hit": true}
+{"a": "Where is EU customer data stored?", "b": "Where do you store customer data for the EU?", "should_hit": true}
+{"a": "Which identity providers support SSO?", "b": "What identity providers can I use for SSO?", "should_hit": true}
+{"a": "How many API requests per minute are allowed?", "b": "What is the number of API requests allowed per minute?", "should_hit": true}
+{"a": "Can I export my workspace as PDF?", "b": "Is it possible to export a workspace to PDF?", "should_hit": true}
+{"a": "How do I cancel my subscription?", "b": "How can I cancel my subscription?", "should_hit": true}
+{"a": "What is the attachment size limit?", "b": "What is the size limit for attachments?", "should_hit": true}
+{"a": "Does offline mode work on Android?", "b": "Can I use offline mode on Android?", "should_hit": true}
+{"a": "How much is the Business plan?", "b": "What's the price of the Business plan?", "should_hit": true}
+{"a": "Is my data encrypted at rest?", "b": "Are my notes encrypted at rest?", "should_hit": true}
+{"a": "How do I enable SSO?", "b": "How do I disable SSO?", "should_hit": false}
+{"a": "Where is EU customer data stored?", "b": "Where is US customer data stored?", "should_hit": false}
+{"a": "How long is version history kept on Plus?", "b": "How long is version history kept on Business?", "should_hit": false}
+{"a": "How much does the Plus plan cost per month?", "b": "How much does the Plus plan cost per year?", "should_hit": false}
+{"a": "How do I delete a note?", "b": "How do I delete my account?", "should_hit": false}
+{"a": "How do I export notes to PDF?", "b": "How do I import notes from PDF?", "should_hit": false}
+{"a": "What is the attachment limit on Free?", "b": "What is the attachment limit on Business?", "should_hit": false}
+{"a": "Can annual plans be refunded?", "b": "Can monthly plans be refunded?", "should_hit": false}
+{"a": "How do I add a member to my workspace?", "b": "How do I remove a member from my workspace?", "should_hit": false}
+{"a": "What happens when I upgrade my plan?", "b": "What happens when I downgrade my plan?", "should_hit": false}
+{"a": "Is two-factor authentication required?", "b": "Is two-factor authentication available?", "should_hit": false}
+{"a": "How many notes are available offline on iOS?", "b": "How many notes are available offline on Android?", "should_hit": false}
